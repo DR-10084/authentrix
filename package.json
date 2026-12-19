@@ -1,0 +1,5 @@
+{
+  "name": "aegis-ai",
+  "private": true,
+  "workspaces": ["apps/*"]
+}
