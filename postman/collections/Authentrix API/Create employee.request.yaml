@@ -1,0 +1,16 @@
+$kind: http-request
+description: ""
+url: http://localhost:4000/api/employees
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Ravi Kumar\",\r
+
+    \  \"email\": \"ravi@example.com\",\r
+
+    \  \"department\": \"IT\"\r
+
+    }"
+order: 1000
