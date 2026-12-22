@@ -1,0 +1,13 @@
+import express from "express";
+import { errorHandler } from "./middleware/error-handler.js";
+import { customerRouter } from "./routes/customer.routes.js";
+
+export const app = express();
+app.use(express.json());
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.use("/api/customers", customerRouter);
+app.use(errorHandler);

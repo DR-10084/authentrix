@@ -1,13 +1,6 @@
-import express from "express";
+import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { connectDb } from "./config/db.js";
-
-const app = express();
-app.use(express.json());
-
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
 
 async function main(): Promise<void> {
   await connectDb();
