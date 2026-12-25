@@ -4,6 +4,7 @@ import { customerRouter } from "./routes/customer.routes.js";
 import { employeeRouter } from "./routes/employee.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { authenticate } from "./middleware/authenticate.js";
+import { requireRole } from "./middleware/require-role.js";
 
 export const app = express();
 app.use(express.json());
@@ -16,6 +17,6 @@ app.get("/health", (_req, res) => {
 app.use("/api/auth", authRouter);
 
 app.use("/api/customers", authenticate, customerRouter);
+app.use("/api/employees", authenticate, requireRole("admin"), employeeRouter);
 
-app.use("/api/employees", employeeRouter);
 app.use(errorHandler);
