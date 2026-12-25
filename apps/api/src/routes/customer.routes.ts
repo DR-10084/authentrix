@@ -4,8 +4,8 @@ import { requireRole } from "../middleware/require-role.js";
 
 export const customerRouter = Router();
 
-customerRouter.post("/", customerController.create);
+customerRouter.post("/", requireRole("admin","manager"),customerController.create);
 customerRouter.get("/", customerController.list);
 customerRouter.get("/:id", customerController.getById);
-customerRouter.patch("/:id", customerController.update);
+customerRouter.patch("/:id", requireRole("admin","manager"), customerController.update);
 customerRouter.delete("/:id", requireRole("admin"), customerController.remove);
