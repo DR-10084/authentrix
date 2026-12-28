@@ -23,3 +23,10 @@ export async function createApprovalRequest(data: CreateApprovalRequestInput, us
     expiresAt: new Date(Date.now() + EXPIRY_MS),
   });
 }
+
+export async function listPendingApprovalRequests() {
+  return ApprovalRequestModel.find({ status: "pending", expiresAt: { $gt: new Date() } })
+    .populate("requestedBy", "name email role")
+    .sort({ createdAt: -1 })
+    .limit(50);
+}

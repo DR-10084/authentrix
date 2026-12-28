@@ -7,3 +7,7 @@ export async function create(req: Request, res: Response) {
   const approvalRequest = await approvalRequestService.createApprovalRequest(data, res.locals.user.id);
   res.status(201).json(approvalRequest);
 }
+
+export async function listPending(_req: Request, res: Response) {
+  res.json(await approvalRequestService.listPendingApprovalRequests());
+}
