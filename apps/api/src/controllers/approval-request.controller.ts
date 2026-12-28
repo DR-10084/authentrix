@@ -1,0 +1,9 @@
+import type { Request, Response } from "express";
+import * as approvalRequestService from "../services/approval-request.service.js";
+import { createApprovalRequestSchema } from "../validators/approval-request.schema.js";
+
+export async function create(req: Request, res: Response) {
+  const data = createApprovalRequestSchema.parse(req.body);
+  const approvalRequest = await approvalRequestService.createApprovalRequest(data, res.locals.user.id);
+  res.status(201).json(approvalRequest);
+}
