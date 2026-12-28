@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { apiGet } from "./api-client.js";
+import * as z from "zod/v4";
 
 const server = new McpServer({ name: "authentrix", version: "0.1.0" });
 
@@ -20,6 +21,22 @@ server.registerTool(
     const customers = await apiGet("/api/customers");
     return {
       content: [{ type: "text", text: JSON.stringify(customers, null, 2) }],
+    };
+  },
+);
+
+server.registerTool(
+  "get_customer",
+  {
+    description: "Get one customer by ID. Read-only.",
+    inputSchema: z.object({
+      id: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid customer ID"),
+    }),
+  },
+  async ({ id }) => {
+    const customer = await apiGet(`/api/customers/${id}`);
+    return {
+      content: [{ type: "text", text: JSON.stringify(customer, null, 2) }],
     };
   },
 );
