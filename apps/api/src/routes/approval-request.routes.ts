@@ -7,3 +7,6 @@ export const approvalRequestRouter = Router();
 approvalRequestRouter.post("/", requireRole("admin", "manager"), approvalRequestController.create);
 
 approvalRequestRouter.get("/", requireRole("admin"), approvalRequestController.listPending);
+
+approvalRequestRouter.post("/:id/reject", requireRole("admin"), approvalRequestController.reject);
+

@@ -11,3 +11,7 @@ export async function create(req: Request, res: Response) {
 export async function listPending(_req: Request, res: Response) {
   res.json(await approvalRequestService.listPendingApprovalRequests());
 }
+
+export async function reject(req: Request<{ id: string }>, res: Response) {
+  res.json(await approvalRequestService.rejectApprovalRequest(req.params.id, res.locals.user.id));
+}

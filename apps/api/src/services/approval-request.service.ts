@@ -2,6 +2,8 @@ import { HttpError } from "../errors/http-error.js";
 import { ApprovalRequestModel } from "../models/approval-request.model.js";
 import type { CreateApprovalRequestInput } from "../validators/approval-request.schema.js";
 import { getCustomer } from "./customer.service.js";
+import { isObjectIdOrHexString } from "mongoose";
+
 
 const EXPIRY_MS = 24 * 60 * 60 * 1000;
 
@@ -29,4 +31,19 @@ export async function listPendingApprovalRequests() {
     .populate("requestedBy", "name email role")
     .sort({ createdAt: -1 })
     .limit(50);
+}
+
+export async function rejectApprovalRequest(id: string, reviewerId: string) {
+  if (!isObjectIdOrHexString(id)) throw new HttpError(400, "Invalid approval request id");
+
+  const rejected = await ApprovalRequestModel.findOneAndUpdate(
+    { _id: id, status: "pending", expiresAt: { $gt: new Date() } },
+    { status: "rejected", reviewedBy: reviewerId, reviewedAt: new Date() },
+    { returnDocument: "after" },
+  );
+  if (rejected) return rejected;
+
+  const exists = await ApprovalRequestModel.exists({ _id: id });
+  if (!exists) throw new HttpError(404, "Approval request not found");
+  throw new HttpError(409, "This request is no longer pending");
 }
