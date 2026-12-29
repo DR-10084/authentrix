@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { apiGet } from "./api-client.js";
+//import { apiGet } from "./api-client.js";
+import { apiGet, apiPost } from "./api-client.js";
 import * as z from "zod/v4";
 
 const server = new McpServer({ name: "authentrix", version: "0.1.0" });
@@ -37,6 +38,26 @@ server.registerTool(
     const customer = await apiGet(`/api/customers/${id}`);
     return {
       content: [{ type: "text", text: JSON.stringify(customer, null, 2) }],
+    };
+  },
+);
+
+server.registerTool(
+  "request_customer_deletion",
+  {
+    description:
+      "Request deletion of a customer. This does NOT delete anything. An admin must approve the request.",
+    inputSchema: z.object({
+      id: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid customer ID"),
+    }),
+  },
+  async ({ id }) => {
+    const approvalRequest = await apiPost("/api/approval-requests", {
+      operation: "customer.delete",
+      targetId: id,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(approvalRequest, null, 2) }],
     };
   },
 );
