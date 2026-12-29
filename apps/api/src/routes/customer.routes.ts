@@ -8,4 +8,4 @@ customerRouter.post("/", requireRole("admin","manager"),customerController.creat
 customerRouter.get("/", customerController.list);
 customerRouter.get("/:id", customerController.getById);
 customerRouter.patch("/:id", requireRole("admin","manager"), customerController.update);
-customerRouter.delete("/:id", requireRole("admin"), customerController.remove);
+//customerRouter.delete("/:id", requireRole("admin"), customerController.remove);

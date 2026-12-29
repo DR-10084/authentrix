@@ -22,7 +22,7 @@ export async function update(req: Request<IdParams>, res: Response) {
   res.json(await customerService.updateCustomer(req.params.id, data));
 }
 
-export async function remove(req: Request<IdParams>, res: Response) {
-  await customerService.deleteCustomer(req.params.id);
-  res.status(204).end();
-}
+//export async function remove(req: Request<IdParams>, res: Response) {
+  //await customerService.deleteCustomer(req.params.id);
+  //res.status(204).end();
+//}
