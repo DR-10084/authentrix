@@ -19,3 +19,7 @@ export async function reject(req: Request<{ id: string }>, res: Response) {
 export async function approve(req: Request<{ id: string }>, res: Response) {
   res.json(await approvalRequestService.approveApprovalRequest(req.params.id, res.locals.user.id));
 }
+export async function getById(req: Request<{ id: string }>, res: Response) {
+  const { id: userId, role } = res.locals.user;
+  res.json(await approvalRequestService.getApprovalRequest(req.params.id, userId, role));
+}

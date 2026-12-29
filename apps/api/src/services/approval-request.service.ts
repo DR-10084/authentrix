@@ -80,3 +80,18 @@ export async function approveApprovalRequest(id: string, reviewerId: string) {
   approved.status = "executed";
   return approved.save();
 }
+
+export async function getApprovalRequest(id: string, userId: string, role: string) {
+  if (!isObjectIdOrHexString(id)) throw new HttpError(400, "Invalid approval request id");
+
+  const request = await ApprovalRequestModel.findById(id);
+  if (!request || (role !== "admin" && request.requestedBy.toString() !== userId)) {
+    throw new HttpError(404, "Approval request not found");
+  }
+
+  if (request.status === "pending" && request.expiresAt <= new Date()) {
+    request.status = "expired";
+    await request.save();
+  }
+  return request;
+}

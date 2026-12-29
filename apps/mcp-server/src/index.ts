@@ -62,6 +62,22 @@ server.registerTool(
   },
 );
 
+server.registerTool(
+  "get_approval_request",
+  {
+    description: "Check the status of an approval request by its ID. Read-only.",
+    inputSchema: z.object({
+      id: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid approval request ID"),
+    }),
+  },
+  async ({ id }) => {
+    const approvalRequest = await apiGet(`/api/approval-requests/${id}`);
+    return {
+      content: [{ type: "text", text: JSON.stringify(approvalRequest, null, 2) }],
+    };
+  },
+);
+
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);

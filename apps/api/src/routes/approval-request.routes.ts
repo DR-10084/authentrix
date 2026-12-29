@@ -11,3 +11,5 @@ approvalRequestRouter.get("/", requireRole("admin"), approvalRequestController.l
 approvalRequestRouter.post("/:id/reject", requireRole("admin"), approvalRequestController.reject);
 
 approvalRequestRouter.post("/:id/approve", requireRole("admin"), approvalRequestController.approve);
+
+approvalRequestRouter.get("/:id", requireRole("admin", "manager"), approvalRequestController.getById);
