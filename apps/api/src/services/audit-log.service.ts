@@ -15,3 +15,7 @@ export async function recordAudit(entry: AuditEntry): Promise<void> {
     console.error("Failed to write audit log:", error);
   }
 }
+
+export async function listAuditLogs() {
+  return AuditLogModel.find().populate("actorId", "name email role").sort({ createdAt: -1 }).limit(50);
+}
