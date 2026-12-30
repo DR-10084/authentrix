@@ -13,6 +13,7 @@ const auditLogSchema = new Schema(
         "approval.create",
         "approval.approve",
         "approval.reject",
+        "access.denied",
       ],
       required: true,
     },

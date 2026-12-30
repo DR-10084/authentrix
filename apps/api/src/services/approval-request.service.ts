@@ -4,6 +4,7 @@ import type { CreateApprovalRequestInput } from "../validators/approval-request.
 //import { getCustomer } from "./customer.service.js";
 import { deleteCustomer, getCustomer } from "./customer.service.js";
 import { isObjectIdOrHexString } from "mongoose";
+import { recordAudit } from "./audit-log.service.js";
 
 
 
@@ -64,6 +65,13 @@ export async function approveApprovalRequest(id: string, reviewerId: string) {
     const existing = await ApprovalRequestModel.findById(id);
     if (!existing) throw new HttpError(404, "Approval request not found");
     if (existing.requestedBy.toString() === reviewerId) {
+            await recordAudit({
+        actorId: reviewerId,
+        action: "approval.approve",
+        targetType: "approvalRequest",
+        targetId: id,
+        result: "denied",
+      });
       throw new HttpError(403, "You cannot approve your own request");
     }
     throw new HttpError(409, "This request is no longer pending");
