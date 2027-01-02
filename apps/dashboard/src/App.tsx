@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Login } from "./Login";
 import { Approvals } from "./Approvals";
 import { AuditLogs } from "./AuditLogs";
+import { Chat } from "./Chat";
 
 export default function App() {
   const [token, setToken] = useState("");
@@ -20,9 +21,14 @@ export default function App() {
         </button>{" "}
         <button className={tab === "logs" ? "" : "idle"} onClick={() => setTab("logs")}>
           Audit logs
+        </button>{" "}
+        <button className={tab === "chat" ? "" : "idle"} onClick={() => setTab("chat")}>
+          Chat
         </button>
       </nav>
-      {tab === "approvals" ? <Approvals token={token} /> : <AuditLogs token={token} />}
+      {tab === "approvals" && <Approvals token={token} />}
+      {tab === "logs" && <AuditLogs token={token} />}
+      {tab === "chat" && <Chat token={token} />}
       <button onClick={() => setToken("")}>Log out</button>
     </main>
   );

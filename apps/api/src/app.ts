@@ -7,6 +7,7 @@ import { approvalRequestRouter } from "./routes/approval-request.routes.js"; //d
 import { authenticate } from "./middleware/authenticate.js";
 import { requireRole } from "./middleware/require-role.js";
 import { auditLogRouter } from "./routes/audit-log.routes.js";
+import { chatRouter } from "./routes/chat.routes.js";
 
 export const app = express();
 app.use(express.json());
@@ -21,5 +22,6 @@ app.use("/api/auth", authRouter);
 app.use("/api/customers", authenticate, customerRouter);
 app.use("/api/employees", authenticate, requireRole("admin"), employeeRouter);
 app.use("/api/approval-requests", authenticate, approvalRequestRouter);
+app.use("/api/chat", authenticate, chatRouter);
 
 app.use(errorHandler);
