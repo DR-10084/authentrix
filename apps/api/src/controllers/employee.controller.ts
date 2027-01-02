@@ -1,4 +1,6 @@
 import type { Request, Response } from "express";
+import * as approvalRequestService from "../services/approval-request.service.js";
+import { recordAudit } from "../services/audit-log.service.js";
 import * as employeeService from "../services/employee.service.js";
 import { createEmployeeSchema, updateEmployeeSchema } from "../validators/employee.schema.js";
 
@@ -23,6 +25,18 @@ export async function update(req: Request<IdParams>, res: Response) {
 }
 
 export async function remove(req: Request<IdParams>, res: Response) {
-  await employeeService.deleteEmployee(req.params.id);
-  res.status(204).end();
+  const { id: userId, role } = res.locals.user;
+  const approvalRequest = await approvalRequestService.createApprovalRequest(
+    { operation: "employee.delete", targetId: req.params.id },
+    userId,
+    role,
+  );
+  await recordAudit({
+    actorId: userId,
+    action: "approval.create",
+    targetType: "approvalRequest",
+    targetId: approvalRequest.id,
+    result: "success",
+  });
+  res.status(202).json(approvalRequest);
 }

@@ -19,7 +19,8 @@ export function Approvals({ token }: { token: string }) {
     })
       .then(async (response) => {
         if (!response.ok) {
-          setMessage(`Could not load requests (${response.status}).`);
+          const data: { error?: string } = await response.json();
+          setMessage(data.error ?? `Could not load requests (${response.status}).`);
           return;
         }
         setRequests(await response.json());
@@ -35,9 +36,13 @@ export function Approvals({ token }: { token: string }) {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      setMessage(
-        response.ok ? `Done: ${decision}.` : `Could not ${decision} (${response.status}).`,
-      );
+
+      if (response.ok) {
+        setMessage(`Done: ${decision}.`);
+      } else {
+        const data: { error?: string } = await response.json();
+        setMessage(`Could not ${decision}: ${data.error ?? response.status}`);
+      }
       setReloadCount((count) => count + 1);
     } catch {
       setMessage("Cannot reach the server.");
@@ -47,7 +52,7 @@ export function Approvals({ token }: { token: string }) {
   return (
     <section>
       <h2>Pending approvals</h2>
-      {message && <p>{message}</p>}
+      {message && <p className={message.startsWith("Done") ? "notice" : "error"}>{message}</p>}
       {requests.length === 0 && <p>No pending requests.</p>}
       {requests.map((request) => (
         <div key={request._id}>

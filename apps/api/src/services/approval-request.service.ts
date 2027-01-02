@@ -4,6 +4,7 @@ import { ApprovalRequestModel } from "../models/approval-request.model.js";
 import type { CreateApprovalRequestInput } from "../validators/approval-request.schema.js";
 import { recordAudit } from "./audit-log.service.js";
 import { deleteCustomer, getCustomer } from "./customer.service.js";
+import { deleteEmployee, getEmployee } from "./employee.service.js";
 
 const EXPIRY_MS = 24 * 60 * 60 * 1000;
 
@@ -14,9 +15,25 @@ async function expireOldRequests() {
   );
 }
 
-export async function createApprovalRequest(data: CreateApprovalRequestInput, userId: string) {
+export async function createApprovalRequest(
+  data: CreateApprovalRequestInput,
+  userId: string,
+  role: string,
+) {
   await expireOldRequests();
-  await getCustomer(data.targetId);
+
+  if (data.operation === "employee.delete") {
+    if (role !== "admin") {
+      await recordAudit({ actorId: userId, action: "access.denied", result: "denied" });
+      throw new HttpError(403, "Only an admin can request an employee deletion");
+    }
+    if (data.targetId === userId) {
+      throw new HttpError(400, "You cannot request your own deletion");
+    }
+    await getEmployee(data.targetId);
+  } else {
+    await getCustomer(data.targetId);
+  }
 
   const existing = await ApprovalRequestModel.findOne({
     operation: data.operation,
@@ -82,15 +99,21 @@ export async function approveApprovalRequest(id: string, reviewerId: string) {
     throw new HttpError(409, "This request is no longer pending");
   }
 
+  const isEmployee = approved.operation === "employee.delete";
+
   try {
-    await deleteCustomer(approved.targetId.toString());
+    if (isEmployee) {
+      await deleteEmployee(approved.targetId.toString());
+    } else {
+      await deleteCustomer(approved.targetId.toString());
+    }
   } catch (error) {
     approved.status = "failed";
     await approved.save();
     await recordAudit({
       actorId: reviewerId,
-      action: "customer.delete",
-      targetType: "customer",
+      action: isEmployee ? "employee.delete" : "customer.delete",
+      targetType: isEmployee ? "employee" : "customer",
       targetId: approved.targetId.toString(),
       result: "failure",
     });

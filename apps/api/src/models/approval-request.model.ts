@@ -2,7 +2,7 @@ import { Schema, model, type InferSchemaType } from "mongoose";
 
 const approvalRequestSchema = new Schema(
   {
-    operation: { type: String, enum: ["customer.delete"], required: true },
+    operation: { type: String, enum: ["customer.delete", "employee.delete"], required: true },
     targetId: { type: Schema.Types.ObjectId, required: true },
     status: {
       type: String,
@@ -18,11 +18,11 @@ const approvalRequestSchema = new Schema(
   { timestamps: true },
 );
 
-
 approvalRequestSchema.index(
   { operation: 1, targetId: 1 },
   { unique: true, partialFilterExpression: { status: "pending" } },
 );
+
 export type ApprovalRequest = InferSchemaType<typeof approvalRequestSchema>;
 export const ApprovalRequestModel = model("ApprovalRequest", approvalRequestSchema);
 

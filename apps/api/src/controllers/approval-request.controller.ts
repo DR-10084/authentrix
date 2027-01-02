@@ -5,9 +5,10 @@ import { createApprovalRequestSchema } from "../validators/approval-request.sche
 
 export async function create(req: Request, res: Response) {
   const data = createApprovalRequestSchema.parse(req.body);
-  const approvalRequest = await approvalRequestService.createApprovalRequest(data, res.locals.user.id);
+  const { id: userId, role } = res.locals.user;
+  const approvalRequest = await approvalRequestService.createApprovalRequest(data, userId, role);
   await recordAudit({
-    actorId: res.locals.user.id,
+    actorId: userId,
     action: "approval.create",
     targetType: "approvalRequest",
     targetId: approvalRequest.id,
@@ -43,8 +44,8 @@ export async function approve(req: Request<{ id: string }>, res: Response) {
   });
   await recordAudit({
     actorId: res.locals.user.id,
-    action: "customer.delete",
-    targetType: "customer",
+    action: executed.operation,
+    targetType: executed.operation === "employee.delete" ? "employee" : "customer",
     targetId: executed.targetId.toString(),
     result: "success",
   });

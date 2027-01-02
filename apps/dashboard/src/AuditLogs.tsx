@@ -6,9 +6,35 @@ type AuditLog = {
   action: string;
   targetType?: string;
   targetId?: string;
+  route?: string;
   result: string;
   createdAt: string;
 };
+
+const labels: Record<string, string> = {
+  "auth.login": "Logged in",
+  "customer.list": "Viewed customer list",
+  "customer.read": "Viewed a customer",
+  "customer.delete": "Deleted a customer",
+  "approval.create": "Requested approval",
+  "approval.approve": "Approved a request",
+  "approval.reject": "Rejected a request",
+  "access.denied": "Opened a restricted page or action",
+  "request.failed": "Request hit a server error",
+};
+
+function explain(log: AuditLog) {
+  if (log.action === "access.denied") {
+    return `The ${log.actorId?.role ?? "user's"} role is not allowed here: ${log.route ?? "route not recorded"}`;
+  }
+  if (log.action === "auth.login" && log.result === "denied") {
+    return "Wrong email or password, or inactive account";
+  }
+  if (log.action === "approval.approve" && log.result === "denied") {
+    return "You cannot approve your own request";
+  }
+  return log.route ?? (log.targetId ? `${log.targetType} ${log.targetId}` : "-");
+}
 
 export function AuditLogs({ token }: { token: string }) {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -16,12 +42,10 @@ export function AuditLogs({ token }: { token: string }) {
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    fetch("/api/audit-logs", {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    fetch("/api/audit-logs", { headers: { Authorization: `Bearer ${token}` } })
       .then(async (response) => {
         if (!response.ok) {
-          setError(`Could not load logs (${response.status}).`);
+          setError(`Could not load logs (${response.status}). Only admins can see them.`);
           return;
         }
         setError("");
@@ -40,8 +64,8 @@ export function AuditLogs({ token }: { token: string }) {
           <tr>
             <th>Time</th>
             <th>Who</th>
-            <th>Action</th>
-            <th>Target</th>
+            <th>What happened</th>
+            <th>Details</th>
             <th>Result</th>
           </tr>
         </thead>
@@ -50,9 +74,9 @@ export function AuditLogs({ token }: { token: string }) {
             <tr key={log._id}>
               <td>{new Date(log.createdAt).toLocaleString()}</td>
               <td>{log.actorId?.email ?? "unknown"}</td>
-              <td>{log.action}</td>
-              <td>{log.targetId ? `${log.targetType} ${log.targetId}` : "-"}</td>
-              <td>{log.result}</td>
+              <td>{labels[log.action] ?? log.action}</td>
+              <td>{explain(log)}</td>
+              <td className={log.result}>{log.result}</td>
             </tr>
           ))}
         </tbody>

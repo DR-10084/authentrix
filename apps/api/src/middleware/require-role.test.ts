@@ -19,7 +19,7 @@ describe("requireRole", () => {
   it("lets an admin through", async () => {
     const next = vi.fn();
 
-    await requireRole("admin")({} as Request, fakeResponse("admin"), next);
+    await requireRole("admin")({method: "GET", originalUrl: "/api/audit-logs"} as Request, fakeResponse("admin"), next);
 
     expect(next).toHaveBeenCalled();
     expect(recordAudit).not.toHaveBeenCalled();
@@ -29,7 +29,7 @@ describe("requireRole", () => {
     const next = vi.fn();
 
     await expect(
-      requireRole("admin")({} as Request, fakeResponse("manager"), next),
+      requireRole("admin")({method: "GET", originalUrl: "/api/audit-logs"} as Request, fakeResponse("manager"), next),
     ).rejects.toThrow("You do not have permission to do this");
 
     expect(next).not.toHaveBeenCalled();
@@ -37,6 +37,7 @@ describe("requireRole", () => {
       actorId: "user-1",
       action: "access.denied",
       result: "denied",
+            route: "GET /api/audit-logs",
     });
   });
 });
