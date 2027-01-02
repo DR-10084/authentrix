@@ -18,5 +18,14 @@ const approvalRequestSchema = new Schema(
   { timestamps: true },
 );
 
+
+approvalRequestSchema.index(
+  { operation: 1, targetId: 1 },
+  { unique: true, partialFilterExpression: { status: "pending" } },
+);
 export type ApprovalRequest = InferSchemaType<typeof approvalRequestSchema>;
 export const ApprovalRequestModel = model("ApprovalRequest", approvalRequestSchema);
+
+ApprovalRequestModel.on("index", (error) => {
+  if (error) console.error("Approval index failed:", error.message);
+});

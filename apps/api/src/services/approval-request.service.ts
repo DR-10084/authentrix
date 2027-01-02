@@ -1,16 +1,21 @@
+import { isObjectIdOrHexString } from "mongoose";
 import { HttpError } from "../errors/http-error.js";
 import { ApprovalRequestModel } from "../models/approval-request.model.js";
 import type { CreateApprovalRequestInput } from "../validators/approval-request.schema.js";
-//import { getCustomer } from "./customer.service.js";
-import { deleteCustomer, getCustomer } from "./customer.service.js";
-import { isObjectIdOrHexString } from "mongoose";
 import { recordAudit } from "./audit-log.service.js";
-
-
+import { deleteCustomer, getCustomer } from "./customer.service.js";
 
 const EXPIRY_MS = 24 * 60 * 60 * 1000;
 
+async function expireOldRequests() {
+  await ApprovalRequestModel.updateMany(
+    { status: "pending", expiresAt: { $lte: new Date() } },
+    { status: "expired" },
+  );
+}
+
 export async function createApprovalRequest(data: CreateApprovalRequestInput, userId: string) {
+  await expireOldRequests();
   await getCustomer(data.targetId);
 
   const existing = await ApprovalRequestModel.findOne({
@@ -30,6 +35,7 @@ export async function createApprovalRequest(data: CreateApprovalRequestInput, us
 }
 
 export async function listPendingApprovalRequests() {
+  await expireOldRequests();
   return ApprovalRequestModel.find({ status: "pending", expiresAt: { $gt: new Date() } })
     .populate("requestedBy", "name email role")
     .sort({ createdAt: -1 })
@@ -51,7 +57,6 @@ export async function rejectApprovalRequest(id: string, reviewerId: string) {
   throw new HttpError(409, "This request is no longer pending");
 }
 
-
 export async function approveApprovalRequest(id: string, reviewerId: string) {
   if (!isObjectIdOrHexString(id)) throw new HttpError(400, "Invalid approval request id");
 
@@ -65,7 +70,7 @@ export async function approveApprovalRequest(id: string, reviewerId: string) {
     const existing = await ApprovalRequestModel.findById(id);
     if (!existing) throw new HttpError(404, "Approval request not found");
     if (existing.requestedBy.toString() === reviewerId) {
-            await recordAudit({
+      await recordAudit({
         actorId: reviewerId,
         action: "approval.approve",
         targetType: "approvalRequest",
@@ -82,6 +87,13 @@ export async function approveApprovalRequest(id: string, reviewerId: string) {
   } catch (error) {
     approved.status = "failed";
     await approved.save();
+    await recordAudit({
+      actorId: reviewerId,
+      action: "customer.delete",
+      targetType: "customer",
+      targetId: approved.targetId.toString(),
+      result: "failure",
+    });
     throw error;
   }
 
