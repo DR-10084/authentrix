@@ -51,13 +51,46 @@ export async function createApprovalRequest(
   });
 }
 
+
+
+
+const STUCK_MS = 5 * 60 * 1000;
+
+async function failStuckRequests() {
+  const stuck = await ApprovalRequestModel.find({
+    status: "approved",
+    reviewedAt: { $lte: new Date(Date.now() - STUCK_MS) },
+  });
+
+  for (const request of stuck) {
+    request.status = "failed";
+    await request.save();
+
+    const isEmployee = request.operation === "employee.delete";
+    await recordAudit({
+      actorId: request.reviewedBy?.toString(),
+      action: isEmployee ? "employee.delete" : "customer.delete",
+      targetType: isEmployee ? "employee" : "customer",
+      targetId: request.targetId.toString(),
+      result: "failure",
+    });
+  }
+}
+
 export async function listPendingApprovalRequests() {
+  await failStuckRequests();
   await expireOldRequests();
   return ApprovalRequestModel.find({ status: "pending", expiresAt: { $gt: new Date() } })
     .populate("requestedBy", "name email role")
     .sort({ createdAt: -1 })
     .limit(50);
 }
+
+
+
+
+
+
 
 export async function rejectApprovalRequest(id: string, reviewerId: string) {
   if (!isObjectIdOrHexString(id)) throw new HttpError(400, "Invalid approval request id");
